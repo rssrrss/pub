@@ -1,0 +1,56 @@
+#!/bin/sh
+# bwmenu [pass|user|totp|add] - pick or add a Bitwarden entry via dmenu (rbw)
+# pass/user/totp type the value with xdotool; add creates a new entry
+mode=${1:-pass}
+
+rbw unlock || exit 1
+
+# dmenu with the text hidden, for typing a password
+dmenu_hidden() {
+    dmenu -nb "#000000" -nf "#000000" -sb "#000000" -sf "#000000" -p "$1"
+}
+
+if [ "$mode" = add ]; then
+    name=$(printf '' | dmenu -p "new name:") || exit 0
+    [ -n "$name" ] || exit 0
+    user=$(printf '' | dmenu -p "username:") || exit 0
+    uri=$(printf '' | dmenu -p "uri:") || exit 0
+
+    how=$(printf '%s\n' "generate 24" "generate 24 no symbols" "generate 16" "type password" \
+        | dmenu -i -p "password:") || exit 0
+
+    set --
+    [ -n "$uri" ] && set -- --uri "$uri"
+    case $how in
+        "generate 24")            rbw generate 24 "$name" ${user:+"$user"} "$@" ;;
+        "generate 24 no symbols") rbw generate 24 --no-symbols "$name" ${user:+"$user"} "$@" ;;
+        "generate 16")            rbw generate 16 "$name" ${user:+"$user"} "$@" ;;
+        "type password")
+            pw=$(printf '' | dmenu_hidden "password:") || exit 0
+            [ -n "$pw" ] || exit 0
+            tmp=$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}") || exit 1
+            ed=$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}") || exit 1
+            chmod 600 "$tmp"; chmod 700 "$ed"
+            printf '%s\n' "$pw" > "$tmp"
+            printf '#!/bin/sh\ncat %s > "$1"\n' "$tmp" > "$ed"
+            VISUAL=$ed EDITOR=$ed rbw add "$name" ${user:+"$user"} "$@"
+            rm -f "$tmp" "$ed" ;;
+        *) exit 0 ;;
+    esac
+    exit
+fi
+
+sel=$(rbw list --fields name,user | tr '\t' '\n' | paste -d'\t' - - | \
+    awk -F'\t' '{print $1 (($2 != "") ? "  ·  " $2 : "")}' | dmenu -i -l 15 -p "bw $mode:") || exit 0
+
+name=${sel%%  ·  *}
+user=
+case $sel in *"  ·  "*) user=${sel#*  ·  } ;; esac
+
+case $mode in
+    user) out=$(rbw get --field username "$name" ${user:+"$user"}) ;;
+    totp) out=$(rbw code "$name" ${user:+"$user"}) ;;
+    *)    out=$(rbw get "$name" ${user:+"$user"}) ;;
+esac || exit 1
+
+printf %s "$out" | xdotool type --clearmodifiers --file -

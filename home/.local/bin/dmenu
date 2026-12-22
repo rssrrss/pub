@@ -1,0 +1,4 @@
+#!/bin/sh
+# dmenu with the dwm palette and font as defaults; later flags still override
+exec /usr/local/bin/dmenu -fn "JetBrainsMono NF:size=10" \
+    -nb "#000000" -nf "#888888" -sb "#A3BE8C" -sf "#000000" "$@"
