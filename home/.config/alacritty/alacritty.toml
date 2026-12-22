@@ -1,26 +1,30 @@
 [colors.bright]
-black = "0x737d87"
-blue = "0x59c2ff"
-cyan = "0x5ccfe6"
-green = "0xc2d94c"
-magenta = "0xb77ee0"
-red = "0xff3333"
-white = "0xffffff"
-yellow = "0xe7c547"
+black = "0x444444"
+blue = "0x9AB4CE"
+cyan = "0xA3CFDC"
+green = "0xB5CCA3"
+magenta = "0xC5A6BE"
+red = "0xCE7B83"
+white = "0xd8d8d8"
+yellow = "0xF0D9A6"
 
 [colors.normal]
 black = "0x000000"
-blue = "0x73d0ff"
-cyan = "0x83CEC6"
-green = "0xbae67e"
-magenta = "0xd4bfff"
-red = "0xf34a4a"
-white = "0xf2f2f2"
-yellow = "0xffee99"
+blue = "0x81A1C1"
+cyan = "0x88C0D0"
+green = "0xA3BE8C"
+magenta = "0xB48EAD"
+red = "0xBF616A"
+white = "0xC8CCD4"
+yellow = "0xEBCB8B"
 
 [colors.primary]
-background = "0x0f1419"
-foreground = "0xe6e1cf"
+background = "0x000000"
+foreground = "0xcfcfcf"
+
+[cursor]
+blink_interval = 200
+style = { shape = "Block", blinking = "Always" }
 
 [env]
 TERM = "alacritty"
@@ -47,3 +51,8 @@ style = "Regular"
 [scrolling]
 history = 10000
 multiplier = 3
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Shift"
+chars = "\u001B\r"
