@@ -1,2 +1,0 @@
-#!/bin/sh
-grabc | tr -d '\n' | xsel
