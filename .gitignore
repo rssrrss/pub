@@ -5,3 +5,15 @@ home/pix/*
 home/vid/*
 
 !home/dwl/pkg
+
+# build output and downloaded packages
+*.o
+*.pkg.tar.*
+*.zip
+*.wasm
+home/dwl/pkg/dmenu/dmenu
+home/dwl/pkg/dmenu/stest
+home/dwl/pkg/dwm/dwm
+home/dwl/pkg/brave-bin/
+home/dwl/pkg/dwm-git/
+home/dwl/pkg/rifqisambas/
