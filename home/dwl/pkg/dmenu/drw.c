@@ -354,8 +354,10 @@ drw_text(Drw *drw, int x, int y, unsigned int w, unsigned int h, unsigned int lp
 			}
 
 			fcpattern = FcPatternDuplicate(drw->fonts->pattern);
+			FcPatternDel(fcpattern, FC_COLOR);
+			FcPatternDel(fcpattern, FC_SCALABLE);
+			FcPatternDel(fcpattern, FC_OUTLINE);
 			FcPatternAddCharSet(fcpattern, FC_CHARSET, fccharset);
-			FcPatternAddBool(fcpattern, FC_SCALABLE, FcTrue);
 
 			FcConfigSubstitute(NULL, fcpattern, FcMatchPattern);
 			FcDefaultSubstitute(fcpattern);
