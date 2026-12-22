@@ -1,4 +1,4 @@
-static const unsigned int borderpx = 2;
+static const unsigned int borderpx = 1;
 static const unsigned int snap = 32;
 static const int showbar = 0;
 static const int topbar = 1;
@@ -8,10 +8,11 @@ static const char col_gray1[] = "#000000";
 static const char col_gray2[] = "#222222";
 static const char col_gray3[] = "#444444";
 static const char col_gray4[] = "#888888";
-static const char col_cyan[] = "#e7e7e7";
+static const char col_cyan[] = "#cfcfcf";
+static const char col_green[] = "#A3BE8C";
 static const char *colors[][3] = {
     [SchemeNorm] = {col_gray4, col_gray1, col_gray1},
-    [SchemeSel] = {col_cyan, col_gray1, col_gray2},
+    [SchemeSel] = {col_cyan, col_gray1, col_green},
 };
 
 static const char *tags[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
@@ -47,7 +48,7 @@ static const Layout layouts[] = {
 static char dmenumon[2] = "0";
 
 static const char *dmenucmd[] = {"dmenu_run"};
-static const char *termcmd[] = {"st", NULL};
+static const char *termcmd[] = {"alacritty", NULL};
 
 #include <X11/XF86keysym.h>
 
@@ -55,6 +56,10 @@ static Key keys[] = {
     {MODKEY, XK_0, view, {.ui = ~0}},
     {MODKEY, XK_d, incnmaster, {.i = -1}},
     {MODKEY, XK_e, spawn, SHCMD("clipmenu")},
+    {MODKEY, XK_b, spawn, SHCMD("bwmenu pass")},
+    {MODKEY | ShiftMask, XK_b, spawn, SHCMD("bwmenu user")},
+    {MODKEY | ControlMask, XK_b, spawn, SHCMD("bwmenu totp")},
+    {MODKEY | ShiftMask | ControlMask, XK_b, spawn, SHCMD("bwmenu add")},
     {MODKEY, XK_f, setlayout, {.v = &layouts[1]}},
     {MODKEY, XK_h, setmfact, {.f = -0.05}},
     {MODKEY, XK_i, incnmaster, {.i = +1}},
@@ -63,7 +68,8 @@ static Key keys[] = {
     {MODKEY, XK_l, setmfact, {.f = +0.05}},
     {MODKEY, XK_m, setlayout, {.v = &layouts[2]}},
     {MODKEY, XK_o, spawn, SHCMD("nt")},
-    {MODKEY, XK_p, spawn, {.v = dmenucmd}},
+    {MODKEY, XK_p, spawn, SHCMD("mmenu")},
+    {MODKEY, XK_r, spawn, SHCMD("reqmenu")},
     {MODKEY, XK_s, togglesticky, {0}},
     {MODKEY, XK_t, setlayout, {.v = &layouts[0]}},
     {MODKEY, XK_comma, focusmon, {.i = -1}},
@@ -78,8 +84,8 @@ static Key keys[] = {
     {MODKEY | ShiftMask, XK_c, killclient, {0}},
     {MODKEY | ShiftMask, XK_p, spawn, SHCMD("$BROWSER")},
     {MODKEY | ShiftMask, XK_comma, tagmon, {.i = -1}},
-    {MODKEY | ShiftMask, XK_equal, spawn, SHCMD("xbacklight -inc 10")},
-    {MODKEY | ShiftMask, XK_minus, spawn, SHCMD("xbacklight -dec 10")},
+    {MODKEY | ShiftMask, XK_equal, spawn, SHCMD("bright up")},
+    {MODKEY | ShiftMask, XK_minus, spawn, SHCMD("bright down")},
     {MODKEY | ShiftMask, XK_period, tagmon, {.i = +1}},
     {MODKEY | ShiftMask, XK_space, togglefloating, {0}},
     {MODKEY | ShiftMask, XK_Return, spawn, {.v = termcmd}},
