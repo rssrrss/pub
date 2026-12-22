@@ -1,3 +1,6 @@
+export VISUAL=nvim
+export EDITOR=nvim
+
 export HISTSIZE=1000000 
 export SAVEHIST=1000000 
 export HISTFILE="$HOME/.cache/zsh/history"
@@ -36,6 +39,8 @@ bindkey "^p" vi-up-line-or-history
 bindkey "^n" vi-down-line-or-history
 bindkey -s "^o" 'fop^M' 
 bindkey -s "^f" 'fcd^M' 
+bindkey -M viins '^V' edit-command-line
+bindkey -M vicmd '^V' edit-command-line
 
 #alias
 alias fcd='cd $(find -type d | fzf)'
@@ -52,3 +57,16 @@ source $ZPLUG/zsh-z/zsh-z.plugin.zsh
 source $ZPLUG/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
 source $ZPLUG/zsh-fzf-history-search/zsh-fzf-history-search.zsh
 source ~/.config/zsh/bureau.zsh-theme
+
+export PATH="/run/user/1000/fnm_multishells/17900_1791966978889/bin":$PATH
+export FNM_MULTISHELL_PATH="/run/user/1000/fnm_multishells/17900_1791966978889"
+export FNM_VERSION_FILE_STRATEGY="local"
+export FNM_DIR="/home/rns/.local/share/fnm"
+export FNM_LOGLEVEL="info"
+export FNM_NODE_DIST_MIRROR="https://nodejs.org/dist"
+export FNM_COREPACK_ENABLED="false"
+export FNM_RESOLVE_ENGINES="true"
+export FNM_ARCH="x64"
+export NVM_DIR="$HOME/.config/nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+rehash
