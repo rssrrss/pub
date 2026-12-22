@@ -1,26 +1,18 @@
 #!/bin/sh
 
 menu="
-browser
-editor
 sysinfo
-sysup
 emoji
 screenshot
-db
-network
-ain
+browser
 bluetooth
-startbt
-stopbt
-startngx
-stopngx
 poweroff
 reboot
-apic
-mon
-warp
 dmenu
+mon
+reqmenu
+bwmenu
+reqlog
 "
 choice=$(echo -e "$menu" | dmenu -i)
 
@@ -29,20 +21,12 @@ case "$choice" in
 	"emoji") mc;;
 	"screenshot") sc;;
 	"browser") $BROWSER;;
-	"sysup") $TERMINAL -e paru;;
-	"editor") $TERMINAL -e $EDITOR;;
-	"db") $TERMINAL -e $EDITOR -c "DBUI";;
-	"network") $TERMINAL -e nmtui;;
-	"ain") $TERMINAL -e apic;;
 	"bluetooth") $TERMINAL -e bluetoothctl;;
-	"startbt") $TERMINAL -e systemctl start bluetooth;;
-	"stopbt") $TERMINAL -e systemctl stop bluetooth;;
-	"startngx") $TERMINAL -e systemctl start nginx php-fpm;;
-	"stopngx") $TERMINAL -e systemctl stop nginx php-fpm;;
 	"poweroff") poweroff;;
 	"reboot") reboot;;
 	"dmenu") dmenu_run;;
-	"apic") $TERMINAL -e apic;;
-	"warp") $TERMINAL -e systemctl start warp-svc.service;;
 	"mon") xrandr --output HDMI-2 --auto --above eDP-1;;
+	"reqmenu") reqmenu;;
+	"bwmenu") bwmenu pass;;
+	"reqlog") reqlogmenu;;
 esac
