@@ -1,0 +1,59 @@
+#!/bin/sh
+# reqfzf - browse requests logged by reqlog in fzf, POST requests first
+# the preview shows curl, payload and response body; enter copies the body, ctrl-p the payload,
+# ctrl-o the curl command, ctrl-r reloads the list (ctrl-u clears the search, as in fzf)
+# alt-a / alt-b / alt-p / alt-c switch the preview between all, body, payload and curl
+
+# preview helper, called by fzf itself
+if [ "$1" = --preview ]; then
+    # json is pretty-printed when jq is around
+    section() {
+        out=$(reqlog get "$2" "$1")
+        [ -n "$out" ] || { [ "$3" = all ] || echo "(no $1 captured)"; return; }
+        any=1
+        [ "$3" = all ] && printf '== %s ==\n' "$1"
+        printf '%s\n' "$out" | jq . 2>/dev/null || printf '%s\n' "$out"
+        [ "$3" = all ] && echo
+    }
+    if [ "$2" = all ]; then
+        any=
+        for k in curl post body; do section "$k" "$3" all; done
+        [ -n "$any" ] || echo "(nothing captured)"
+    else
+        section "$2" "$3" one
+    fi
+    exit
+fi
+
+pgrep -f 'python3 .*/reqlog$' >/dev/null || {
+    echo "reqfzf: reqlog is off, start it from mmenu > reqlog" >&2
+    exit 1
+}
+
+self=$(command -v reqfzf)
+
+res=$(reqlog list | fzf --no-sort --reverse --expect=ctrl-p,ctrl-o \
+    --header "enter body  ctrl-p payload  ctrl-o curl  ctrl-r reload  alt-a/b/p/c preview" \
+    --preview "$self --preview all {1}" --preview-window right,60%,wrap \
+    --bind "ctrl-r:reload(reqlog list)" \
+    --bind "alt-a:change-preview($self --preview all {1})" \
+    --bind "alt-b:change-preview($self --preview body {1})" \
+    --bind "alt-p:change-preview($self --preview post {1})" \
+    --bind "alt-c:change-preview($self --preview curl {1})") || exit 0
+
+key=$(printf '%s\n' "$res" | sed -n 1p)
+line=$(printf '%s\n' "$res" | sed -n 2p)
+id=${line%% *}
+[ -n "$id" ] || exit 0
+
+case $key in
+    ctrl-p) kind=post ;;
+    ctrl-o) kind=curl ;;
+    *)      kind=body ;;
+esac
+
+out=$(reqlog get "$id" "$kind")
+[ -n "$out" ] || { echo "reqfzf: no $kind captured for #$id" >&2; exit 1; }
+
+printf %s "$out" | xclip -selection clipboard
+echo "copied $kind of #$id"

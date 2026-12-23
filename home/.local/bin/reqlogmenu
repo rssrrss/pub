@@ -1,0 +1,35 @@
+#!/bin/sh
+# reqlogmenu - start, stop, save or clear the reqlog request logger via dmenu
+# saved logs hold tokens and cookies: they go to the private pri repo (never pub), in a mode-700 dir
+dir=$HOME/.dot/pri/home/.local/share/reqlog
+
+running() { pgrep -f 'python3 .*/reqlog$' >/dev/null; }
+
+save() {
+    umask 077
+    mkdir -p "$dir"
+    f=$dir/$(date +%Y%m%d-%H%M%S).json
+    if reqlog dump > "$f"; then
+        herbe "reqlog saved to ${f#$HOME/}" &
+    else
+        rm -f "$f"
+        herbe "reqlog: save failed" &
+        return 1
+    fi
+}
+
+if running; then
+    items='save log\nsave and stop\nstop\nclear log'
+else
+    items='start'
+fi
+
+choice=$(printf '%b\n' "$items" | dmenu -i -p "reqlog:") || exit 0
+
+case $choice in
+    "start")         setsid -f reqlog >/dev/null 2>&1; herbe "reqlog on" & ;;
+    "save log")      save ;;
+    "save and stop") save && { pkill -f 'python3 .*/reqlog$'; herbe "reqlog off" & } ;;
+    "stop")          pkill -f 'python3 .*/reqlog$'; herbe "reqlog off, log cleared" & ;;
+    "clear log")     reqlog clear; herbe "reqlog cleared" & ;;
+esac

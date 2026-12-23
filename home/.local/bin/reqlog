@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+# reqlog [list | get SEQ body|post|curl | dump | clear] - log browser requests over CDP, in memory only
+# WebSocket connections are logged as method WS; their messages are the "body" ("> sent", "< received")
+# no args runs the logger (needs brave --remote-debugging-port=9222); the rest query it over
+# a mode-600 unix socket in $XDG_RUNTIME_DIR. stdlib only, so no websocket package needed.
+import base64, json, os, shlex, socket, socketserver, struct, sys, threading, time
+import urllib.request
+from collections import OrderedDict
+from urllib.parse import urlparse
+
+PORT = 9222
+MAX_REQS = 300
+MAX_BODY = 1 << 20
+MAX_FRAMES = 500
+MAX_FRAME = 64 * 1024
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "reqlog.sock")
+SKIP_BODY = ("image/", "font/", "video/", "audio/")
+
+reqs = OrderedDict()
+byrid = {}
+active = set()
+lock = threading.Lock()
+seq = 0
+
+
+class WS:
+    def __init__(self, url):
+        u = urlparse(url)
+        self.s = socket.create_connection((u.hostname, u.port), timeout=None)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall((f"GET {u.path} HTTP/1.1\r\nHost: {u.netloc}\r\nUpgrade: websocket\r\n"
+                        f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\n"
+                        "Sec-WebSocket-Version: 13\r\n\r\n").encode())
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            c = self.s.recv(4096)
+            if not c:
+                raise EOFError
+            buf += c
+        head, self.buf = buf.split(b"\r\n\r\n", 1)
+        if b" 101 " not in head.split(b"\r\n")[0]:
+            raise ConnectionError(head.decode(errors="replace"))
+
+    def read(self, n):
+        while len(self.buf) < n:
+            c = self.s.recv(65536)
+            if not c:
+                raise EOFError
+            self.buf += c
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+
+    def send(self, text, op=1):
+        data = text.encode() if isinstance(text, str) else text
+        n = len(data)
+        hdr = bytes([0x80 | op])
+        if n < 126:
+            hdr += bytes([0x80 | n])
+        elif n < 1 << 16:
+            hdr += bytes([0x80 | 126]) + struct.pack(">H", n)
+        else:
+            hdr += bytes([0x80 | 127]) + struct.pack(">Q", n)
+        mask = os.urandom(4)
+        self.s.sendall(hdr + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+    def recv(self):
+        msg = b""
+        while True:
+            b0, b1 = self.read(2)
+            op, n = b0 & 15, b1 & 127
+            if n == 126:
+                n = struct.unpack(">H", self.read(2))[0]
+            elif n == 127:
+                n = struct.unpack(">Q", self.read(8))[0]
+            data = self.read(n)
+            if op == 8:
+                raise EOFError
+            if op == 9:
+                self.send(data, 10)
+                continue
+            if op in (0, 1, 2):
+                msg += data
+                if b0 & 0x80:
+                    return msg.decode()
+
+
+def on_event(tid, call, method, p):
+    global seq
+    rid = p.get("requestId")
+    if method == "Network.requestWillBeSent":
+        r = p["request"]
+        if r["method"] == "OPTIONS" or not r["url"].startswith(("http://", "https://")):
+            return
+        with lock:
+            old = reqs.get(byrid.get((tid, rid)))
+            if old is not None and "redirectResponse" in p:
+                old["status"] = p["redirectResponse"]["status"]
+            seq += 1
+            n = seq
+            reqs[n] = {"method": r["method"], "url": r["url"], "headers": dict(r["headers"]),
+                       "post": r.get("postData"), "status": None, "body": None}
+            byrid[(tid, rid)] = n
+            while len(reqs) > MAX_REQS:
+                reqs.popitem(last=False)
+            if len(byrid) > 4 * MAX_REQS:
+                for k in [k for k, v in byrid.items() if v not in reqs]:
+                    del byrid[k]
+        if r.get("hasPostData") and r.get("postData") is None:
+            def got(res, n=n):
+                with lock:
+                    if n in reqs and res:
+                        reqs[n]["post"] = res.get("postData")
+            call("Network.getRequestPostData", {"requestId": rid}, got)
+        return
+    if method == "Network.webSocketCreated":
+        with lock:
+            seq += 1
+            reqs[seq] = {"method": "WS", "url": p["url"], "headers": {}, "post": None,
+                         "status": None, "body": None, "frames": []}
+            byrid[(tid, rid)] = seq
+            while len(reqs) > MAX_REQS:
+                reqs.popitem(last=False)
+        return
+    with lock:
+        n = byrid.get((tid, rid))
+        e = reqs.get(n)
+    if e is None:
+        return
+    if method == "Network.requestWillBeSentExtraInfo":
+        with lock:
+            e["headers"].update(p["headers"])
+    elif method == "Network.webSocketWillSendHandshakeRequest":
+        with lock:
+            e["headers"].update(p["request"]["headers"])
+    elif method == "Network.webSocketHandshakeResponseReceived":
+        with lock:
+            e["status"] = p["response"]["status"]
+    elif method in ("Network.webSocketFrameSent", "Network.webSocketFrameReceived"):
+        fr = p["response"]
+        data = fr["payloadData"]
+        if fr["opcode"] == 2:
+            try:
+                data = f"[binary {len(base64.b64decode(data))} bytes]"
+            except ValueError:
+                data = "[binary]"
+        with lock:
+            frames = e.setdefault("frames", [])
+            frames.append([">" if method.endswith("Sent") else "<", data[:MAX_FRAME]])
+            del frames[:-MAX_FRAMES]
+    elif method == "Network.responseReceived":
+        with lock:
+            e["status"] = p["response"]["status"]
+            e["mime"] = p["response"].get("mimeType", "")
+    elif method == "Network.loadingFailed":
+        with lock:
+            e["status"] = "ERR"
+    elif method == "Network.loadingFinished":
+        mime = e.get("mime", "")
+        if mime.startswith(SKIP_BODY) or p.get("encodedDataLength", 0) > MAX_BODY:
+            return
+        def got(res, e=e):
+            if not res:
+                return
+            body = res["body"]
+            if res.get("base64Encoded"):
+                try:
+                    body = base64.b64decode(body).decode()
+                except UnicodeDecodeError:
+                    return
+            with lock:
+                e["body"] = body
+        call("Network.getResponseBody", {"requestId": rid}, got)
+
+
+def watch(tid, url):
+    try:
+        ws = WS(url)
+        pend = {}
+        ids = [0]
+
+        def call(method, params=None, cb=None):
+            ids[0] += 1
+            pend[ids[0]] = cb
+            ws.send(json.dumps({"id": ids[0], "method": method, "params": params or {}}))
+
+        call("Network.enable", {"maxPostDataSize": 65536})
+        while True:
+            m = json.loads(ws.recv())
+            if "id" in m:
+                cb = pend.pop(m["id"], None)
+                if cb:
+                    cb(m.get("result"))
+            else:
+                on_event(tid, call, m["method"], m.get("params", {}))
+    except Exception:
+        pass
+    finally:
+        active.discard(tid)
+
+
+def discover():
+    while True:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=3) as f:
+                for t in json.load(f):
+                    if t["type"] in ("page", "iframe") and t["id"] not in active \
+                            and not t["url"].startswith(("chrome:", "devtools:")):
+                        active.add(t["id"])
+                        threading.Thread(target=watch, args=(t["id"], t["webSocketDebuggerUrl"]),
+                                         daemon=True).start()
+        except Exception:
+            pass
+        time.sleep(2)
+
+
+def curl(e):
+    cmd = ["curl", shlex.quote(e["url"])]
+    if e["method"] != "GET":
+        cmd += ["-X", e["method"]]
+    for k, v in e["headers"].items():
+        if not k.startswith(":") and k.lower() != "content-length":
+            cmd += ["-H", shlex.quote(f"{k}: {v}")]
+    if e["post"] is not None:
+        cmd += ["--data-raw", shlex.quote(e["post"])]
+    return " ".join(cmd + ["--compressed"])
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        a = self.rfile.readline().decode().split()
+        out = ""
+        with lock:
+            if a[:1] == ["list"]:
+                # newest first, POST requests on top (sort is stable)
+                rows = sorted(reversed(reqs.items()), key=lambda r: r[1]["method"] != "POST")
+                out = "".join(f"{n} {e['method']} {e['status'] or '...'} {e['url']}\n" for n, e in rows)
+            elif a[:1] == ["dump"]:
+                out = json.dumps([{"seq": n, **e} for n, e in reqs.items()], indent=1)
+            elif a[:1] == ["clear"]:
+                reqs.clear()
+            elif a[:1] == ["get"] and len(a) == 3 and int(a[1]) in reqs:
+                e = reqs[int(a[1])]
+                ws = e["method"] == "WS"
+                frames = "".join(f"{d} {t}\n" for d, t in e.get("frames", [])) if ws else None
+                out = {"body": frames or e["body"], "post": e["post"],
+                       "curl": curl(e) if a[2] == "curl" and not ws else None}.get(a[2]) or ""
+        self.wfile.write(out.encode())
+
+
+class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+
+def client(line):
+    s = socket.socket(socket.AF_UNIX)
+    try:
+        s.connect(SOCK)
+    except OSError:
+        sys.exit("reqlog not running")
+    s.sendall((line + "\n").encode())
+    s.shutdown(socket.SHUT_WR)
+    while c := s.recv(65536):
+        sys.stdout.buffer.write(c)
+
+
+if len(sys.argv) > 1:
+    client(" ".join(sys.argv[1:]))
+    sys.exit()
+
+try:
+    socket.socket(socket.AF_UNIX).connect(SOCK)
+    sys.exit("reqlog already running")
+except OSError:
+    pass
+try:
+    os.unlink(SOCK)
+except FileNotFoundError:
+    pass
+os.umask(0o077)
+threading.Thread(target=discover, daemon=True).start()
+with Server(SOCK, Handler) as srv:
+    srv.serve_forever()

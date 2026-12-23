@@ -1,0 +1,25 @@
+#!/bin/sh
+# reqmenu - pick a recent browser request (logged by reqlog) via dmenu, copy its body, payload or curl
+
+pgrep -f 'python3 .*/reqlog$' >/dev/null || { herbe "reqlog is off, turn it on in mmenu > reqlog" & exit 1; }
+
+sel=$(reqlog list | cut -c1-200 | dmenu -i -l 20 -p "req:") || exit 0
+id=${sel%% *}
+[ -n "$id" ] || exit 0
+
+what=$(printf '%s\n' "response body" "request payload" "curl command" | dmenu -i -p "copy:") || exit 0
+case $what in
+    "response body")   kind=body ;;
+    "request payload") kind=post ;;
+    "curl command")    kind=curl ;;
+    *) exit 0 ;;
+esac
+
+out=$(reqlog get "$id" "$kind")
+if [ -z "$out" ]; then
+    herbe "reqmenu: no $what captured" &
+    exit 1
+fi
+
+printf %s "$out" | xclip -selection clipboard
+herbe "copied $what" &
