@@ -5,3 +5,4 @@ accelerator_acceleration: 4000
 repeat_interval: 15
 scroll_speed: 400
 scroll_max_speed: 10000
+activation_key: A-M-j
