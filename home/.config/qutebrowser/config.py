@@ -58,3 +58,17 @@ c.colors.completion.item.selected.border.bottom = accent
 c.colors.completion.match.fg = accent
 c.colors.hints.bg = accent
 c.colors.hints.fg = bg
+
+# mobile view: toggle with :mobile, ,m, or mmenu > mobile
+mobile_ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
+default_ua = c.content.headers.user_agent
+mobile_zoom = '300%'
+c.aliases['mobile'] = (
+    f"config-cycle -t content.headers.user_agent '{default_ua}' '{mobile_ua}' ;; "
+    f"config-cycle -t zoom.default '{c.zoom.default}' '{mobile_zoom}' ;; reload"
+)
+config.bind(',m', 'mobile')
+
+# adblock toggle: :adblock, ,a, or mmenu > adblock
+c.aliases['adblock'] = 'config-cycle -t content.blocking.enabled ;; reload'
+config.bind(',a', 'adblock')
