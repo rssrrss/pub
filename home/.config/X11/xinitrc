@@ -7,4 +7,6 @@ remaps
 xset b off
 warpd
 
-exec dwm
+while true; do
+	dwm
+done

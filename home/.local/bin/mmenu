@@ -5,7 +5,6 @@ sysinfo
 emoji
 screenshot
 browser
-adblock
 mouse
 bluetooth
 poweroff
@@ -23,7 +22,6 @@ case "$choice" in
 	"emoji") mc;;
 	"screenshot") sc;;
 	"browser") $BROWSER;;
-	"adblock") qutebrowser ":adblock";;
 	"mouse") sleep 0.2; warpd --normal;;
 	"bluetooth") $TERMINAL -e bluetoothctl;;
 	"poweroff") poweroff;;
