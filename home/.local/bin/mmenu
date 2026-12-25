@@ -14,6 +14,7 @@ mouse
 hints
 text hints
 word hints
+scroll hints
 bluetooth
 audio
 bt
@@ -62,6 +63,7 @@ case "$choice" in
 	"hints") sleep 0.2; hints;;
 	"text hints") sleep 0.2; hints text;;
 	"word hints") sleep 0.2; hints words;;
+	"scroll hints") sleep 0.2; hints scroll;;
 	"mouse") sleep 0.2
 		hyprctl dispatch 'hl.dsp.submap("mouse")';;
 	"bluetooth") $TERMINAL -e bluetoothctl;;

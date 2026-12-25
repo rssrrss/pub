@@ -309,6 +309,7 @@ hl.bind(mainMod .. " + F",                   hl.dsp.exec_cmd("hints"))          
 hl.bind(mainMod .. " + SHIFT + F",           hl.dsp.exec_cmd("hints grid"))
 hl.bind(mainMod .. " + T",                   hl.dsp.exec_cmd("hints text"))         -- copy a block of page text
 hl.bind(mainMod .. " + SHIFT + T",           hl.dsp.exec_cmd("hints words"))        -- copy a range of words
+hl.bind(mainMod .. " + R",                   hl.dsp.exec_cmd("hints scroll"))       -- pick which page section the scroll keys act on
 hl.bind(mainMod .. " + B",                   hl.dsp.exec_cmd("bwmenu pass"))
 hl.bind(mainMod .. " + SHIFT + B",           hl.dsp.exec_cmd("bwmenu user"))
 hl.bind(mainMod .. " + CTRL + B",            hl.dsp.exec_cmd("bwmenu totp"))
