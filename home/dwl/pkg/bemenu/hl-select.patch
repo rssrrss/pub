@@ -1,0 +1,32 @@
+--- a/lib/vim.c
++++ b/lib/vim.c
+@@ -211,6 +211,8 @@
+             return BM_VIM_CONSUME;
+         }
+ 
++        if(key == BM_KEY_RETURN || key == BM_KEY_SHIFT_RETURN || key == BM_KEY_CONTROL_RETURN) return BM_VIM_IGNORE;
++
+         if(unicode == 0 || unicode > 128) return BM_VIM_IGNORE;
+ 
+         if(menu->vim_last_key == 0) return vim_on_first_key(menu, unicode, item_count, items_displayed);
+@@ -247,7 +249,8 @@
+             move_line_end(menu);
+             goto insert_action_executed;
+         case 'h':
+-            move_left(menu);
++            if(menu->lines == 0) menu_prev(menu, item_count, menu->wrap);
++            else move_left(menu);
+             goto action_executed;
+         case 'n':
+         case 'j':
+@@ -258,6 +261,10 @@
+             menu_prev(menu, item_count, menu->wrap);
+             goto action_executed;
+         case 'l':
++            if(menu->lines == 0) {
++                menu_next(menu, item_count, menu->wrap);
++                goto action_executed;
++            }
+             if(menu->filter) filter_length = strlen(menu->filter);
+             move_right(menu, filter_length);
+             goto action_executed;

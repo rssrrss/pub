@@ -1,0 +1,14 @@
+font=JetBrainsMono NF 10
+background-color=#000000
+text-color=#cfcfcf
+border-color=#A3BE8C
+border-size=2
+border-radius=0
+padding=10
+margin=10
+width=360
+default-timeout=3000
+anchor=top-right
+
+[mode=dnd]
+invisible=1

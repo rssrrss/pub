@@ -1,4 +1,39 @@
 #!/bin/sh
 # dmenu with the dwm palette and font as defaults; later flags still override
-exec /usr/local/bin/dmenu -fn "JetBrainsMono NF:size=10" \
+# on Wayland the same flags are translated for bemenu
+set -- -fn "JetBrainsMono NF:size=10" \
     -nb "#000000" -nf "#888888" -sb "#A3BE8C" -sf "#000000" "$@"
+
+if [ -z "$WAYLAND_DISPLAY" ] || ! command -v bemenu >/dev/null; then
+	exec /usr/local/bin/dmenu "$@"
+fi
+
+# bemenu shows its own name as the prompt unless one is given
+set -- -p "" "$@"
+n=$#
+while [ "$n" -gt 0 ]; do
+	a=$1; shift; n=$((n - 1))
+	case $a in
+	-fn)
+		v=$1; shift; n=$((n - 1))
+		size=${v#*size=}; [ "$size" = "$v" ] && size=10
+		set -- "$@" --fn "${v%%:*} ${size%%:*}" ;;
+	-nb) v=$1; shift; n=$((n - 1)); set -- "$@" --nb "$v" --tb "$v" --fb "$v" --ab "$v" ;;
+	-nf) v=$1; shift; n=$((n - 1)); set -- "$@" --nf "$v" --tf "$v" --ff "$v" --af "$v" ;;
+	-sb) v=$1; shift; n=$((n - 1)); set -- "$@" --hb "$v" ;;
+	-sf) v=$1; shift; n=$((n - 1)); set -- "$@" --hf "$v" ;;
+	-l|-p) v=$1; shift; n=$((n - 1)); set -- "$@" "$a" "$v" ;;
+	-i|-c|-b) set -- "$@" "$a" ;;
+	esac
+done
+# vim keys: lists start in normal mode (j/k move, i to type, q or a second Esc quits);
+# prompts with no items to pick from, or DMENU_INSERT=1, start in insert mode so you can type at once
+# DMENU_HIDDEN=1 hides the typed text (password prompts)
+# look: no border, taller rows, block cursor in the dim text color
+items=$(cat)
+mode=--vim-normal-mode
+if [ -z "$items" ] || [ -n "$DMENU_INSERT" ]; then mode=; fi
+hide=
+[ -n "$DMENU_HIDDEN" ] && hide="-x hide"
+{ [ -n "$items" ] && printf '%s\n' "$items"; } | exec bemenu --binding vim --single-instance --vim-esc-exits $mode $hide -H 24 -B 0 \
+    --cb "#888888" --cf "#000000" --scb "#000000" --scf "#A3BE8C" --hp 8 "$@"

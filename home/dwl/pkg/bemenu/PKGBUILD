@@ -1,0 +1,33 @@
+# bemenu with h/l selecting items in horizontal menus (vim normal mode)
+# replaces the repo's bemenu and bemenu-wayland: the renderer checks the library build id, so both come from one build
+pkgname=bemenu-hl
+pkgver=0.6.23
+pkgrel=3
+pkgdesc="bemenu with Wayland renderer, h/l item selection in horizontal menus and Enter in vim normal mode"
+url="https://github.com/Cloudef/bemenu"
+arch=(x86_64)
+license=(GPL-3.0-or-later LGPL-3.0-or-later)
+depends=(glibc cairo glib2 libxkbcommon pango wayland)
+makedepends=(libxinerama libxkbcommon ncurses pango scdoc wayland wayland-protocols)
+provides=(bemenu=$pkgver bemenu-wayland=$pkgver bemenu-renderer libbemenu.so)
+conflicts=(bemenu bemenu-wayland)
+source=("$url/releases/download/$pkgver/bemenu-$pkgver.tar.gz"
+        hl-select.patch)
+sha256sums=('7cd336fb827b50a12c398a5daf6d2e6a07e291217116e725e7f1e021d9e0cdd9'
+            '478074fea02039e95174759d66a9c818e51f5768303acc48dd0ac91b19657ba5')
+
+prepare() {
+  cd bemenu-$pkgver
+  sed -i 's/-D_FORTIFY_SOURCE=2//' GNUmakefile
+  patch -Np1 -i ../hl-select.patch
+}
+
+build() {
+  cd bemenu-$pkgver
+  make PREFIX=/usr GIT_SHA1=nogit
+}
+
+package() {
+  cd bemenu-$pkgver
+  make DESTDIR="$pkgdir" PREFIX=/usr install-base install-docs install-wayland
+}
