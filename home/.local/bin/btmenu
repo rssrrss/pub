@@ -1,0 +1,16 @@
+#!/bin/sh
+# btmenu - connect or disconnect a paired Bluetooth device
+connected=$(bluetoothctl devices Connected | cut -d' ' -f2)
+sel=$(bluetoothctl devices Paired | awk -v c="$connected" 'BEGIN {n = split(c, a, "\n"); for (i = 1; i <= n; i++) on[a[i]] = 1}
+    {mac = $2; $1 = $2 = ""; sub(/^ +/, ""); print (on[mac] ? "* " : "  ") $0 "\t" mac}' \
+    | dmenu -i -l 10 -p "bt:") || exit 0
+mac=${sel##*	}
+name=$(printf '%s' "$sel" | cut -f1)
+name=${name#??}
+[ -n "$mac" ] || exit 0
+if printf '%s\n' "$connected" | grep -qx "$mac"; then
+    bluetoothctl disconnect "$mac" >/dev/null 2>&1 && notify "bt: $name disconnected" || notify "bt: disconnect failed"
+else
+    notify "bt: connecting $name"
+    bluetoothctl connect "$mac" >/dev/null 2>&1 && notify "bt: $name connected" || notify "bt: connect failed"
+fi

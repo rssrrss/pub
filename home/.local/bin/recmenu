@@ -1,0 +1,22 @@
+#!/bin/sh
+# recmenu - screen recording with wf-recorder: run once to start (full screen or a region), again to stop
+command -v wf-recorder >/dev/null || { notify "record: install wf-recorder"; exit 1; }
+if pgrep -x wf-recorder >/dev/null; then
+	pkill -INT -x wf-recorder
+	exit
+fi
+choice=$(printf '%s\n' "full screen" "selection" | dmenu -i -p "record:") || exit 0
+case $choice in
+"full screen") area= ;;
+selection)     area=$(slurp) || exit 0 ;;
+*)             exit 0 ;;
+esac
+dir=${XDG_VIDEOS_DIR:-$HOME/vid}
+mkdir -p "$dir"
+file=$dir/rec-$(date +%F-%H%M%S).mp4
+notify "recording, run record again to stop"
+setsid -f sh -c '
+	wf-recorder -f "$1" ${2:+-g "$2"} >/dev/null 2>&1
+	act=$(notify-send -a record -t 8000 -A default=Open "saved ${1#$HOME/}")
+	[ "$act" = default ] && setsid -f xdg-open "$1"
+' sh "$file" "$area"

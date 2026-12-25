@@ -1,0 +1,13 @@
+#!/bin/sh
+# audiomenu - pick the audio output; moves the playing streams to it
+sinks=$(pactl list sinks | awk -F': ' '/^\tName:/ {n=$2} /^\tDescription:/ {print n "\t" $2}')
+[ -n "$sinks" ] || { notify "audio: no outputs"; exit 1; }
+default=$(pactl get-default-sink)
+sel=$(printf '%s\n' "$sinks" | awk -F'\t' -v d="$default" '{print (($1 == d) ? "* " : "  ") $2}' \
+    | dmenu -i -l 10 -p "audio:") || exit 0
+desc=${sel#??}
+name=$(printf '%s\n' "$sinks" | awk -F'\t' -v d="$desc" '$2 == d {print $1; exit}')
+[ -n "$name" ] || exit 0
+pactl set-default-sink "$name"
+pactl list short sink-inputs | cut -f1 | while read -r id; do pactl move-sink-input "$id" "$name"; done
+notify "audio: $desc"

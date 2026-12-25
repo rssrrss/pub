@@ -1,0 +1,8 @@
+#!/bin/sh
+# colorpick - click a pixel on screen; copies its hex color and shows it (Wayland: grim + slurp)
+[ -n "$WAYLAND_DISPLAY" ] || { notify "colorpick: Wayland only"; exit 1; }
+area=$(slurp -p) || exit 0
+hex=$(grim -g "$area" -t ppm - | magick - -format '%[pixel:p{0,0}]' txt:- | grep -o '#[0-9A-Fa-f]\{6\}' | head -1)
+[ -n "$hex" ] || { notify "colorpick: failed"; exit 1; }
+printf '%s' "$hex" | clipcopy
+notify "color $hex copied"

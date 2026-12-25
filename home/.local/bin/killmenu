@@ -1,0 +1,8 @@
+#!/bin/sh
+# killmenu - pick a process (busiest first) and send it SIGTERM
+sel=$(ps -u "$USER" -o pid=,pcpu=,pmem=,comm= --sort=-pcpu | head -40 \
+    | awk '{printf "%7d  %5s%% cpu  %5s%% mem  %s\n", $1, $2, $3, $4}' | dmenu -i -l 15 -p "kill:") || exit 0
+pid=$(printf '%s' "$sel" | awk '{print $1}')
+[ -n "$pid" ] || exit 0
+name=$(ps -p "$pid" -o comm= 2>/dev/null)
+kill "$pid" 2>/dev/null && notify "killed $name ($pid)" || notify "kill $pid failed"

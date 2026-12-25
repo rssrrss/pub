@@ -1,0 +1,18 @@
+#!/bin/sh
+# wifimenu - pick a Wi-Fi network and connect (asks for the password if it is new and secured)
+nmcli device wifi rescan >/dev/null 2>&1
+list=$(nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list | awk -F: '
+    $4 != "" && !seen[$4]++ {print (($1 == "*") ? "* " : "  ") $4 "  " $2 "%" (($3 != "") ? "  " $3 : "")}')
+[ -n "$list" ] || { notify "wifi: no networks"; exit 1; }
+sel=$(printf '%s\n' "$list" | dmenu -i -l 15 -p "wifi:") || exit 0
+ssid=$(printf '%s' "${sel#??}" | sed 's/  [0-9]*%.*$//')
+[ -n "$ssid" ] || exit 0
+if nmcli -t -f NAME connection show | grep -qxF -- "$ssid"; then
+    nmcli connection up "$ssid" >/dev/null 2>&1 && notify "wifi: $ssid" || notify "wifi: $ssid failed"
+else
+    case $sel in
+    *"  --"*|*"  "[0-9]"%") pw= ;;
+    *) pw=$(printf '' | DMENU_HIDDEN=1 dmenu -p "password:") || exit 0 ;;
+    esac
+    nmcli device wifi connect "$ssid" ${pw:+password "$pw"} >/dev/null 2>&1 && notify "wifi: $ssid" || notify "wifi: $ssid failed"
+fi

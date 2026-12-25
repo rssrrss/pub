@@ -4,33 +4,72 @@ menu="
 sysinfo
 emoji
 screenshot
+record
 browser
 mouse
 bluetooth
+audio
+bt
+vpn
+wifi
+dnd
+suspend
+screen off
 poweroff
 reboot
+kill
+zellij
+reload
+color
 dmenu
 mon
 reqmenu
 bwmenu
 reqlog
+hrlive
 "
-choice=$(echo -e "$menu" | dmenu -i)
+hist=${XDG_STATE_HOME:-$HOME/.local/state}/mmenu-history
+
+# most recently used entries first, the rest in the order above
+choice=$(echo -e "$menu" | awk -v hist="$hist" '
+	BEGIN { while ((getline g < hist) > 0) last[g] = ++i }
+	NF { printf "%d\t%d\t%s\n", last[$0], NR, $0 }
+' | sort -t "$(printf '\t')" -k1,1nr -k2,2n | cut -f3 | DMENU_INSERT=1 dmenu -i)
+
+if echo -e "$menu" | grep -Fxq -- "$choice"; then
+	mkdir -p "${hist%/*}"
+	printf '%s\n' "$choice" >> "$hist"
+	tail -n 200 "$hist" > "$hist.tmp" && mv "$hist.tmp" "$hist"
+fi
 
 case "$choice" in
 	"sysinfo") nt;;
 	"emoji") mc;;
 	"screenshot") sc;;
+	"record") recmenu;;
 	"browser") $BROWSER;;
-	"mouse") sleep 0.2; warpd --normal;;
+	"mouse") sleep 0.2
+		if [ -n "$WAYLAND_DISPLAY" ]; then hyprctl dispatch 'hl.dsp.submap("mouse")'; else warpd --normal; fi;;
 	"bluetooth") $TERMINAL -e bluetoothctl;;
+	"audio") audiomenu;;
+	"wifi") wifimenu;;
+	"kill") killmenu;;
+	"color") colorpick;;
+	"zellij") zsmenu;;
+	"reload") if [ -n "$WAYLAND_DISPLAY" ]; then hyprctl reload; makoctl reload; notify "reloaded"; fi;;
+	"bt") btmenu;;
+	"vpn") vpnmenu;;
+	"dnd") dnd;;
+	"suspend") systemctl suspend;;
+	"screen off") if [ -n "$WAYLAND_DISPLAY" ]; then brightnessctl -q set 0; else xbacklight -set 0; fi;;
 	"poweroff") poweroff;;
 	"reboot") reboot;;
 	"dmenu") dmenu_run;;
-	"mon") xrandr --output HDMI-2 --auto --above eDP-1;;
+	"mon") if [ -n "$WAYLAND_DISPLAY" ]; then hyprctl reload; else xrandr --output HDMI-2 --auto --above eDP-1; fi;;
 	"reqmenu") reqmenu;;
 	"bwmenu") bwmenu pass;;
 	"reqlog") reqlogmenu;;
+	"hrlive") $TERMINAL -e hrlive;;
 	"") ;;
 	*) setsid -f sh -c "$choice" >/dev/null 2>&1;;
 esac

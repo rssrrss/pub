@@ -1,0 +1,10 @@
+#!/bin/sh
+# zsmenu - zellij sessions: attach in a new terminal, resurrect an exited one, or clean up
+list=$(zellij ls -n 2>/dev/null | awk '{state = (/EXITED/) ? "exited" : "running"; print $1 "  [" state "]"}')
+sel=$(printf '%s\n%s\n%s\n' "new session" "delete exited" "$list" | sed '/^$/d' | dmenu -i -l 12 -p "zellij:") || exit 0
+case $sel in
+"new session")   setsid -f $TERMINAL -e zellij >/dev/null 2>&1 ;;
+"delete exited") zellij delete-all-sessions -y >/dev/null 2>&1; notify "zellij: exited sessions deleted" ;;
+*)               name=${sel%%  \[*}
+                 [ -n "$name" ] && setsid -f $TERMINAL -e zellij attach "$name" >/dev/null 2>&1 ;;
+esac

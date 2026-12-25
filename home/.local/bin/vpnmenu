@@ -1,0 +1,19 @@
+#!/bin/sh
+# vpnmenu - toggle the WireGuard connections (NetworkManager) and Tailscale
+active=$(nmcli -t -f NAME connection show --active)
+items=$(nmcli -t -f NAME,TYPE connection show | awk -F: -v a="$active" 'BEGIN {n = split(a, x, "\n"); for (i = 1; i <= n; i++) on[x[i]] = 1}
+    $2 == "wireguard" {print (on[$1] ? "* " : "  ") $1}')
+ts=down
+tailscale status >/dev/null 2>&1 && ts=up
+items=$(printf '%s\n%s\n' "$items" "$([ $ts = up ] && echo '* ' || echo '  ')tailscale" | sed '/^$/d')
+sel=$(printf '%s\n' "$items" | dmenu -i -l 10 -p "vpn:") || exit 0
+name=${sel#??}
+[ -n "$name" ] || exit 0
+if [ "$name" = tailscale ]; then
+    if [ $ts = up ]; then act=down; else act=up; fi
+    tailscale "$act" >/dev/null 2>&1 && notify "tailscale: $act" || notify "tailscale $act failed"
+elif printf '%s\n' "$active" | grep -qx "$name"; then
+    nmcli connection down "$name" >/dev/null 2>&1 && notify "vpn: $name down" || notify "vpn: $name down failed"
+else
+    nmcli connection up "$name" >/dev/null 2>&1 && notify "vpn: $name up" || notify "vpn: $name up failed"
+fi

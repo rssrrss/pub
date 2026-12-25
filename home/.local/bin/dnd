@@ -1,0 +1,11 @@
+#!/bin/sh
+# dnd - toggle do not disturb (mako mode)
+command -v makoctl >/dev/null && pgrep -x mako >/dev/null || { notify "dnd: mako is not running"; exit 1; }
+if makoctl mode | grep -qx dnd; then
+    makoctl mode -r dnd >/dev/null
+    notify "do not disturb: off"
+else
+    notify "do not disturb: on"
+    sleep 3.2
+    makoctl mode -a dnd >/dev/null
+fi
