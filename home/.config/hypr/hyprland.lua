@@ -334,8 +334,8 @@ hl.bind(mainMod .. " + K",              hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + L",              hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + SHIFT + equal",  hl.dsp.exec_cmd("bright up"),   { repeating = true })
 hl.bind(mainMod .. " + SHIFT + minus",  hl.dsp.exec_cmd("bright down"), { repeating = true })
-hl.bind(mainMod .. " + equal",          hl.dsp.exec_cmd("amixer set 'Master' 10%+"), { repeating = true })
-hl.bind(mainMod .. " + minus",          hl.dsp.exec_cmd("amixer set 'Master' 10%-"), { repeating = true })
+hl.bind(mainMod .. " + equal",          hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 10%+"), { repeating = true })
+hl.bind(mainMod .. " + minus",          hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-"), { repeating = true })
 
 -- Mouse mode (Super+M): hjkl move the pointer, starting slow and speeding up while held
 -- (shift = faster, ctrl = precise), Escape leaves
