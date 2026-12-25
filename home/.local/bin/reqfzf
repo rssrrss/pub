@@ -55,5 +55,5 @@ esac
 out=$(reqlog get "$id" "$kind")
 [ -n "$out" ] || { echo "reqfzf: no $kind captured for #$id" >&2; exit 1; }
 
-printf %s "$out" | xclip -selection clipboard
+printf %s "$out" | clipcopy
 echo "copied $kind of #$id"

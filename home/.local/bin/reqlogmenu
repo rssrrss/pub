@@ -10,10 +10,10 @@ save() {
     mkdir -p "$dir"
     f=$dir/$(date +%Y%m%d-%H%M%S).json
     if reqlog dump > "$f"; then
-        herbe "reqlog saved to ${f#$HOME/}" &
+        notify "reqlog saved to ${f#$HOME/}" &
     else
         rm -f "$f"
-        herbe "reqlog: save failed" &
+        notify "reqlog: save failed" &
         return 1
     fi
 }
@@ -27,9 +27,9 @@ fi
 choice=$(printf '%b\n' "$items" | dmenu -i -p "reqlog:") || exit 0
 
 case $choice in
-    "start")         setsid -f reqlog >/dev/null 2>&1; herbe "reqlog on" & ;;
+    "start")         setsid -f reqlog >/dev/null 2>&1; notify "reqlog on" & ;;
     "save log")      save ;;
-    "save and stop") save && { pkill -f 'python3 .*/reqlog$'; herbe "reqlog off" & } ;;
-    "stop")          pkill -f 'python3 .*/reqlog$'; herbe "reqlog off, log cleared" & ;;
-    "clear log")     reqlog clear; herbe "reqlog cleared" & ;;
+    "save and stop") save && { pkill -f 'python3 .*/reqlog$'; notify "reqlog off" & } ;;
+    "stop")          pkill -f 'python3 .*/reqlog$'; notify "reqlog off, log cleared" & ;;
+    "clear log")     reqlog clear; notify "reqlog cleared" & ;;
 esac

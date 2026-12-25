@@ -9,4 +9,8 @@ TEMP=$(sensors | grep CPU | tr -d "CPU: \t")
 STATUS="$(cat /sys/class/power_supply/BAT0/status)"
 [[ $STATUS == "Discharging" ]] && EL="NC" || EL="CG"
 
-echo -e "$DAY | $TIME | $DATE | $BAT $EL | $TEMP" | dmenu -c -l 1
+if [ -n "$WAYLAND_DISPLAY" ]; then
+	notify-send -a notify -h string:x-canonical-private-synchronous:nt "$DAY | $TIME | $DATE | $BAT $EL | $TEMP"
+else
+	echo -e "$DAY | $TIME | $DATE | $BAT $EL | $TEMP" | dmenu -c -l 1
+fi

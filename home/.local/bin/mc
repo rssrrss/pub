@@ -1,6 +1,6 @@
 #!/bin/sh
 # mc [type] - pick an emoji via dmenu; recently picked ones come first
-# copies to the clipboard, or types it with xdotool if any argument is given
+# copies to the clipboard, or types it with cliptype if any argument is given
 
 list=~/.local/share/emoji/emoji
 hist=${XDG_STATE_HOME:-$HOME/.local/state}/mc-emoji-history
@@ -28,7 +28,7 @@ printf '%s\n' "$chosen" >> "$hist"
 tail -n 500 "$hist" > "$hist.tmp" && mv "$hist.tmp" "$hist"
 
 if [ -n "$1" ]; then
-	xdotool type "$chosen"
+	printf %s "$chosen" | cliptype
 else
-	echo "$chosen" | tr -d '\n' | xsel -b
+	printf %s "$chosen" | clipcopy
 fi

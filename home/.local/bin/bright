@@ -1,11 +1,20 @@
 #!/bin/sh
 # bright up|down: step scales with current level (2% up to 20, 5% up to 50, else 10); can reach 0
-cur=$(xbacklight -get | cut -d. -f1)
+# uses brightnessctl on Wayland, xbacklight on X
+if [ -n "$WAYLAND_DISPLAY" ] && command -v brightnessctl >/dev/null; then
+	cur=$(brightnessctl -m | cut -d, -f4 | tr -d %)
+	inc() { brightnessctl -q set "$1%+"; }
+	dec() { brightnessctl -q set "$1%-"; }
+else
+	cur=$(xbacklight -get | cut -d. -f1)
+	inc() { xbacklight -inc "$1"; }
+	dec() { xbacklight -dec "$1"; }
+fi
 if [ "$cur" -lt 20 ]; then s=2; elif [ "$cur" -lt 50 ]; then s=5; else s=10; fi
 case $1 in
-	up) xbacklight -inc "$s" ;;
+	up) inc "$s" ;;
 	down)
 		[ "$cur" -le 20 ] && s=2
 		[ "$cur" -gt 20 ] && [ "$cur" -le 50 ] && s=5
-		xbacklight -dec "$s" ;;
+		dec "$s" ;;
 esac

@@ -1,0 +1,6 @@
+#!/bin/sh
+# notify MESSAGE - short popup: mako on Wayland, herbe on X
+if [ -n "$WAYLAND_DISPLAY" ] && command -v notify-send >/dev/null; then
+	exec notify-send -a notify "$@"
+fi
+exec herbe "$@"

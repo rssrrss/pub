@@ -1,0 +1,9 @@
+#!/bin/sh
+# clipcopy [-p] - copy stdin to the clipboard (or the primary selection with -p), on Wayland or X
+sel=clipboard
+[ "$1" = -p ] && sel=primary
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null; then
+	[ "$sel" = primary ] && exec wl-copy --primary
+	exec wl-copy
+fi
+exec xclip -selection "$sel"

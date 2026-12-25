@@ -1,13 +1,13 @@
 #!/bin/sh
 # bwmenu [pass|user|totp|add] - pick or add a Bitwarden entry via dmenu (rbw)
-# pass/user/totp type the value with xdotool; add creates a new entry
+# pass/user/totp type the value with cliptype (wtype or xdotool); add creates a new entry
 mode=${1:-pass}
 
 rbw unlock || exit 1
 
 # dmenu with the text hidden, for typing a password
 dmenu_hidden() {
-    dmenu -nb "#000000" -nf "#000000" -sb "#000000" -sf "#000000" -p "$1"
+    DMENU_HIDDEN=1 dmenu -nb "#000000" -nf "#000000" -sb "#000000" -sf "#000000" -p "$1"
 }
 
 if [ "$mode" = add ]; then
@@ -53,4 +53,4 @@ case $mode in
     *)    out=$(rbw get "$name" ${user:+"$user"}) ;;
 esac || exit 1
 
-printf %s "$out" | xdotool type --clearmodifiers --file -
+printf %s "$out" | cliptype
