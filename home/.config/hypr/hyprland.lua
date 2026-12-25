@@ -305,6 +305,10 @@ hl.bind(mainMod .. " + SHIFT + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + SHIFT + Q",      hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + P",              hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + O",                   hl.dsp.exec_cmd("nt"))
+hl.bind(mainMod .. " + F",                   hl.dsp.exec_cmd("hints"))              -- hint mode: page links in Brave/Chromium, else screen grid
+hl.bind(mainMod .. " + SHIFT + F",           hl.dsp.exec_cmd("hints grid"))
+hl.bind(mainMod .. " + T",                   hl.dsp.exec_cmd("hints text"))         -- copy a block of page text
+hl.bind(mainMod .. " + SHIFT + T",           hl.dsp.exec_cmd("hints words"))        -- copy a range of words
 hl.bind(mainMod .. " + B",                   hl.dsp.exec_cmd("bwmenu pass"))
 hl.bind(mainMod .. " + SHIFT + B",           hl.dsp.exec_cmd("bwmenu user"))
 hl.bind(mainMod .. " + CTRL + B",            hl.dsp.exec_cmd("bwmenu totp"))
@@ -356,6 +360,10 @@ hl.define_submap("mouse", function()
             hl.bind(m .. k[1], nudge(k[2], k[3], scale), { repeating = true })
             hl.bind(m .. k[1], reset_ramp, { release = true })
         end
+    end
+    -- scroll the focused window: d/u page, e/y line
+    for _, s in ipairs({ { "d", "Page_Down" }, { "u", "Page_Up" }, { "e", "Down" }, { "y", "Up" } }) do
+        hl.bind(s[1], hl.dsp.send_shortcut({ mods = "", key = s[2] }), { repeating = true })
     end
     hl.bind("escape", hl.dsp.submap("reset"))
 end)

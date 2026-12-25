@@ -6,8 +6,14 @@ emoji
 screenshot
 record
 browser
+url
+bookmark
+claude
 music
 mouse
+hints
+text hints
+word hints
 bluetooth
 audio
 bt
@@ -49,7 +55,13 @@ case "$choice" in
 	"screenshot") sc;;
 	"record") recmenu;;
 	"browser") $BROWSER;;
+	"url") openurl;;
+	"bookmark") bm;;
+	"claude") csmenu;;
 	"music") ytm;;
+	"hints") sleep 0.2; hints;;
+	"text hints") sleep 0.2; hints text;;
+	"word hints") sleep 0.2; hints words;;
 	"mouse") sleep 0.2
 		hyprctl dispatch 'hl.dsp.submap("mouse")';;
 	"bluetooth") $TERMINAL -e bluetoothctl;;
