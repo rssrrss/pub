@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# Live heart rate from a BLE chest strap. Usage: hrlive [-o file.csv] [name-or-address-substring]
+import argparse
+import asyncio
+import math
+import os
+import sys
+import time
+from collections import deque
+
+from bleak import BleakScanner, BleakClient
+
+HR_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb"
+HR_MEASUREMENT = "00002a37-0000-1000-8000-00805f9b34fb"
+
+rr_window = deque(maxlen=60)
+seen_rr = False
+log = None
+
+
+def parse(data):
+    flags = data[0]
+    i = 1
+    if flags & 1:
+        bpm = int.from_bytes(data[i:i + 2], "little")
+        i += 2
+    else:
+        bpm = data[i]
+        i += 1
+    if flags & 8:
+        i += 2
+    rrs = []
+    if flags & 16:
+        while i + 1 < len(data):
+            rrs.append(int.from_bytes(data[i:i + 2], "little") / 1024 * 1000)
+            i += 2
+    return bpm, rrs
+
+
+def rmssd():
+    d = [b - a for a, b in zip(rr_window, list(rr_window)[1:])]
+    if len(d) < 5:
+        return None
+    return math.sqrt(sum(x * x for x in d) / len(d))
+
+
+def on_data(_, data):
+    global seen_rr
+    bpm, rrs = parse(data)
+    now = time.time()
+    if log and not rrs:
+        log.write(f"{now:.3f},{bpm},,\n")
+    for rr in rrs:
+        # drop artifacts: more than 20% away from the previous interval
+        keep = not rr_window or abs(rr - rr_window[-1]) <= 0.2 * rr_window[-1]
+        if log:
+            log.write(f"{now:.3f},{bpm},{rr:.1f},{int(keep)}\n")
+        if keep:
+            rr_window.append(rr)
+    if log:
+        log.flush()
+    seen_rr = seen_rr or bool(rrs)
+    r = rmssd()
+    last = f"{rr_window[-1]:4.0f} ms" if rr_window else "  --   "
+    hrv = f"{r:5.1f}" if r is not None else "  -- "
+    note = "" if seen_rr else "  (no R-R from this strap yet)"
+    print(f"\r{bpm:3d} bpm   RR {last}   RMSSD {hrv} ms   n={len(rr_window):2d}{note}\033[K", end="", flush=True)
+
+
+async def find(query):
+    print("scanning...", file=sys.stderr)
+    found = await BleakScanner.discover(timeout=8, return_adv=True)
+    hits = []
+    for dev, adv in found.values():
+        name = dev.name or adv.local_name or ""
+        has_hr = HR_SERVICE in [u.lower() for u in adv.service_uuids]
+        if query:
+            if query.lower() in name.lower() or query.lower() in dev.address.lower():
+                hits.append(dev)
+        elif has_hr or "geoid" in name.lower():
+            hits.append(dev)
+    return hits
+
+
+async def main(query):
+    hits = await find(query)
+    if not hits:
+        sys.exit("no heart rate strap found: wet the electrodes, wear it, and close other apps using it")
+    dev = hits[0]
+    print(f"connecting to {dev.name} {dev.address}", file=sys.stderr)
+    async with BleakClient(dev) as client:
+        await client.start_notify(HR_MEASUREMENT, on_data)
+        await asyncio.Event().wait()
+
+
+ap = argparse.ArgumentParser()
+ap.add_argument("query", nargs="?", help="name or address substring")
+ap.add_argument("-o", metavar="FILE", help="append raw R-R log as CSV: time,bpm,rr_ms,kept")
+args = ap.parse_args()
+if args.o:
+    new = not os.path.exists(args.o) or os.path.getsize(args.o) == 0
+    log = open(args.o, "a")
+    if new:
+        log.write("time,bpm,rr_ms,kept\n")
+
+try:
+    asyncio.run(main(args.query))
+except KeyboardInterrupt:
+    print()
