@@ -1,0 +1,38 @@
+#!/bin/sh
+# ytm - search YouTube and play the audio with mpv; run it again while playing to pause or stop
+command -v yt-dlp >/dev/null || { notify "ytm: install yt-dlp"; exit 1; }
+sock=${XDG_RUNTIME_DIR:-/tmp}/ytm.sock
+
+mpvcmd() { printf '{"command": %s}\n' "$1" | socat - "UNIX-CONNECT:$sock" >/dev/null 2>&1; }
+
+if [ -S "$sock" ] && mpvcmd '["get_property","pause"]'; then
+	case $(printf '%s\n' "pause / resume" "stop" "search" | dmenu -i -p "music:") in
+	"pause / resume") mpvcmd '["cycle","pause"]'; exit ;;
+	stop)             mpvcmd '["quit"]'; notify "music stopped"; exit ;;
+	search)           ;;
+	*)                exit 0 ;;
+	esac
+fi
+
+query=$(printf '' | dmenu -p "search:") || exit 0
+[ -n "$query" ] || exit 0
+
+tab=$(printf '\t')
+res=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/ytm.XXXXXX") || exit 1
+trap 'rm -f "$res"' EXIT
+notify "searching: $query"
+yt-dlp "ytsearch20:$query" --flat-playlist --no-warnings \
+	--print "%(title)s$tab%(duration_string)s$tab%(channel)s$tab%(id)s" 2>/dev/null > "$res"
+[ -s "$res" ] || { notify "ytm: no results"; exit 1; }
+
+sel=$(awk -F'\t' '{printf "%2d  %s  [%s]  %s\n", NR, $1, $2, $3}' "$res" | dmenu -i -l 15 -p "play:") || exit 0
+n=$(printf '%s' "$sel" | awk '{print $1}')
+id=$(sed -n "${n}p" "$res" | cut -f4)
+title=$(sed -n "${n}p" "$res" | cut -f1)
+[ -n "$id" ] || exit 0
+
+mpvcmd '["quit"]'
+rm -f "$sock"
+notify "playing: $title"
+setsid -f mpv --no-video --force-window=no --ytdl-format=bestaudio --input-ipc-server="$sock" \
+	"https://www.youtube.com/watch?v=$id" >/dev/null 2>&1

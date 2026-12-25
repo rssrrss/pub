@@ -6,6 +6,7 @@ emoji
 screenshot
 record
 browser
+music
 mouse
 bluetooth
 audio
@@ -48,6 +49,7 @@ case "$choice" in
 	"screenshot") sc;;
 	"record") recmenu;;
 	"browser") $BROWSER;;
+	"music") ytm;;
 	"mouse") sleep 0.2
 		hyprctl dispatch 'hl.dsp.submap("mouse")';;
 	"bluetooth") $TERMINAL -e bluetoothctl;;
