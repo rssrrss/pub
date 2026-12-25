@@ -19,7 +19,7 @@ autoload edit-command-line; zle -N edit-command-line
 
 function vi-yank-xclip {
 	zle vi-yank 
-	echo "$CUTBUFFER" | xclip 
+	echo "$CUTBUFFER" | clipcopy -p
 }
 
 zle -N vi-yank-xclip
@@ -56,6 +56,7 @@ alias yarn='yarn --use-yarnrc "$XDG_CONFIG_HOME/yarn/config"'
 source $ZPLUG/zsh-z/zsh-z.plugin.zsh
 source $ZPLUG/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
 source $ZPLUG/zsh-fzf-history-search/zsh-fzf-history-search.zsh
+source ~/.config/zsh/hexcolor.zsh
 source ~/.config/zsh/bureau.zsh-theme
 
 export PATH="/run/user/1000/fnm_multishells/17900_1791966978889/bin":$PATH
