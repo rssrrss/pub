@@ -1,12 +1,8 @@
 #!/bin/sh
 # dmenu with the dwm palette and font as defaults; later flags still override
-# on Wayland the same flags are translated for bemenu
+# the dmenu flags scripts pass are translated for bemenu
 set -- -fn "JetBrainsMono NF:size=10" \
     -nb "#000000" -nf "#888888" -sb "#A3BE8C" -sf "#000000" "$@"
-
-if [ -z "$WAYLAND_DISPLAY" ] || ! command -v bemenu >/dev/null; then
-	exec /usr/local/bin/dmenu "$@"
-fi
 
 # bemenu shows its own name as the prompt unless one is given
 set -- -p "" "$@"

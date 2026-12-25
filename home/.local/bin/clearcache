@@ -1,7 +1,6 @@
 #!/bin/sh
 
 rm -r ~/.cache/composer
-rm -r ~/.cache/dmenu_run
 rm -r ~/.cache/gstreamer-1.0
 rm -r ~/.cache/mesa_shader_cache
 rm -r ~/.cache/paru

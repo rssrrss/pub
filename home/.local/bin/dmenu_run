@@ -1,0 +1,6 @@
+#!/bin/sh
+# dmenu_run - pick a command from PATH and run it
+cmd=$(echo "$PATH" | tr ':' '\n' | while read -r d; do
+	[ -d "$d" ] && find "$d" -maxdepth 1 -type f -executable -printf '%f\n'
+done | sort -u | dmenu -i) || exit 0
+[ -n "$cmd" ] && setsid -f sh -c "$cmd" >/dev/null 2>&1

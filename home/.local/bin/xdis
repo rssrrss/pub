@@ -1,6 +1,0 @@
-#!/bin/sh
-# xdis - disable the built-in pointing devices, matched by name since xinput ids change
-
-for dev in "Elan Touchpad" "Elan TrackPoint"; do
-	xinput disable "$dev"
-done

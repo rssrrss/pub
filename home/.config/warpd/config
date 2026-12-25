@@ -1,8 +1,0 @@
-speed: 120
-max_speed: 2200
-acceleration: 3000
-accelerator_acceleration: 4000
-repeat_interval: 15
-scroll_speed: 400
-scroll_max_speed: 10000
-activation_key: A-M-j

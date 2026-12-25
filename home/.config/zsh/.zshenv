@@ -10,11 +10,9 @@ export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:="$HOME/.local/run"}
 export _Z_DATA="$XDG_DATA_HOME/z/z"
 export ZPLUG="$XDG_DATA_HOME/zsh/plugins"
 export GNUPGHOME="$XDG_DATA_HOME/gnupg"
-export XAUTHORITY="$XDG_DATA_HOME/x11/Xauthority"
 export WGETRC="$XDG_CONFIG_HOME/wget/wgetrc"
 export PARALLEL_HOME="$XDG_CONFIG_HOME"/parallel
 export ZDOTDIR="$XDG_CONFIG_HOME/zsh"
-export XINITRC="$XDG_CONFIG_HOME/X11/xinitrc"
 export XSERVERRC="$XDG_CONFIG_HOME/X11/xserverrc"
 export GIT_CONFIG="$XDG_CONFIG_HOME/git/config"
 export PARALLEL_HOME="$XDG_CONFIG_HOME/parallel"

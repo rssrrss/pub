@@ -12,21 +12,13 @@ selection
 "
 
 choice=$(echo -e "$menu" | dmenu -i -p "select screenshot")
-if [ -n "$WAYLAND_DISPLAY" ] && command -v grim >/dev/null; then
-    case "$choice" in
-        window) grim "$file_name";;
-        selection) area=$(slurp) || exit 0; grim -g "$area" "$file_name";;
-        *) exit 0;;
-    esac
-    # clicking the popup opens the file
-    (
-        act=$(notify-send -a screenshot -t 8000 -A default=Open "saved $file_name")
-        [ "$act" = default ] && setsid -f xdg-open "$file_name"
-    ) >/dev/null 2>&1 &
-    exit
-fi
-
 case "$choice" in
-    window) import -window root $file_name;;
-    selection) import $file_name;;
+    window) grim "$file_name";;
+    selection) area=$(slurp) || exit 0; grim -g "$area" "$file_name";;
+    *) exit 0;;
 esac
+# clicking the popup opens the file
+(
+    act=$(notify-send -a screenshot -t 8000 -A default=Open "saved $file_name")
+    [ "$act" = default ] && setsid -f xdg-open "$file_name"
+) >/dev/null 2>&1 &

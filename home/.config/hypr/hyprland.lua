@@ -309,6 +309,17 @@ hl.bind(mainMod .. " + B",                   hl.dsp.exec_cmd("bwmenu pass"))
 hl.bind(mainMod .. " + SHIFT + B",           hl.dsp.exec_cmd("bwmenu user"))
 hl.bind(mainMod .. " + CTRL + B",            hl.dsp.exec_cmd("bwmenu totp"))
 hl.bind(mainMod .. " + SHIFT + CTRL + B",    hl.dsp.exec_cmd("bwmenu add"))
+-- Escape dismisses the notifications on screen; with none showing it goes to the focused app as usual
+hl.bind("escape", function()
+    local f = io.popen("makoctl list 2>/dev/null | grep -c '^Notification'")
+    local n = f and tonumber(f:read("*a")) or 0
+    if f then f:close() end
+    if n > 0 then
+        hl.exec_cmd("makoctl dismiss -a")
+    else
+        hl.dispatch(hl.dsp.send_shortcut({ mods = "", key = "escape" }))
+    end
+end)
 hl.bind(mainMod .. " + grave",          hl.dsp.exec_cmd("clipmenu"))
 hl.bind(mainMod .. " + SHIFT + P",      hl.dsp.exec_cmd("brave"))
 hl.bind(mainMod .. " + SHIFT + space",  hl.dsp.window.float({ action = "toggle" }))

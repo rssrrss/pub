@@ -1,8 +1,5 @@
 #!/bin/sh
-# clipmenu: pick from the cliphist history on Wayland, the real clipmenu on X
-if [ -z "$WAYLAND_DISPLAY" ] || ! command -v cliphist >/dev/null; then
-	exec /usr/bin/clipmenu "$@"
-fi
+# clipmenu: pick from the cliphist history
 sel=$(cliphist list | dmenu -i -l 15 -p "clip:" "$@") || exit 0
 [ -n "$sel" ] || exit 0
 printf '%s' "$sel" | cliphist decode | wl-copy

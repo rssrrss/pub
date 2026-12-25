@@ -1,6 +1,3 @@
 #!/bin/sh
-# cliptype - type stdin into the focused window, on Wayland or X
-if [ -n "$WAYLAND_DISPLAY" ] && command -v wtype >/dev/null; then
-	exec wtype -
-fi
-exec xdotool type --clearmodifiers --file -
+# cliptype - type stdin into the focused window
+exec wtype -

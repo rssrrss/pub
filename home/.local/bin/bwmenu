@@ -1,6 +1,6 @@
 #!/bin/sh
 # bwmenu [pass|user|totp|add] - pick or add a Bitwarden entry via dmenu (rbw)
-# pass/user/totp type the value with cliptype (wtype or xdotool); add creates a new entry
+# pass/user/totp type the value with cliptype (wtype); add creates a new entry
 mode=${1:-pass}
 
 rbw unlock || exit 1

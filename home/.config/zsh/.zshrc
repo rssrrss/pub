@@ -17,14 +17,14 @@ bindkey -v
 export KEYTIMEOUT=20
 autoload edit-command-line; zle -N edit-command-line
 
-function vi-yank-xclip {
+function vi-yank-clip {
 	zle vi-yank 
 	echo "$CUTBUFFER" | clipcopy -p
 }
 
-zle -N vi-yank-xclip
+zle -N vi-yank-clip
 
-bindkey -M vicmd 'y' vi-yank-xclip
+bindkey -M vicmd 'y' vi-yank-clip
 bindkey '^a' beginning-of-line
 bindkey '^e' end-of-line 
 bindkey "^V" edit-command-line 									
