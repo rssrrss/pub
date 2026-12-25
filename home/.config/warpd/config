@@ -1,6 +1,6 @@
-speed: 350
+speed: 120
 max_speed: 2200
-acceleration: 1200
+acceleration: 3000
 accelerator_acceleration: 4000
 repeat_interval: 15
 scroll_speed: 400
