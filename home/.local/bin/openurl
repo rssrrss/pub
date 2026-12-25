@@ -1,0 +1,52 @@
+#!/bin/sh
+# openurl [url] - open a URL in the browser: switch to the tab if it is already open, else a new tab
+# a bare site name (reddit.com) switches to any open tab on that site
+# no argument: asks for it in dmenu (Enter on an empty prompt uses the clipboard); text that is not
+# a URL is searched. Tabs are found through the browser's debug port (see brave-flags.conf).
+port=9222
+url=$1
+if [ -z "$url" ]; then
+	url=$(printf '' | dmenu -p "url:") || exit 0
+	[ -n "$url" ] || url=$(wl-paste -n 2>/dev/null)
+fi
+[ -n "$url" ] || exit 0
+
+case $url in
+http://*|https://*|file://*|about:*|chrome:*|brave:*) ;;
+*[[:space:]]*|*.*.*[[:space:]]*) url="https://duckduckgo.com/?q=$(printf '%s' "$url" | jq -sRr @uri)" ;;
+localhost*|127.*|*:[0-9]*) url="http://$url" ;;
+*.*) url="https://$url" ;;
+*)   url="https://duckduckgo.com/?q=$(printf '%s' "$url" | jq -sRr @uri)" ;;
+esac
+
+focus_browser() {
+	hyprctl dispatch 'hl.dsp.focus({ window = "class:brave-browser" })' >/dev/null 2>&1
+}
+
+id=
+if tabs=$(curl -s -m 2 "http://127.0.0.1:$port/json/list"); then
+	# compare without scheme, "www." and #fragment; a bare site name matches any tab on that site
+	id=$(printf '%s' "$tabs" | jq -r --arg u "$url" '
+		def n: sub("^[a-z]+://"; "") | sub("^www\\."; "") | sub("#.*$"; "") | sub("/$"; "");
+		($u | n) as $t | ($t | contains("/") | not) as $site
+		| .[] | select(.type == "page") | (.url | n) as $x
+		| select(if $site then ($x | split("/")[0]) == $t else $x == $t end) | .id' | head -1)
+	running=1
+fi
+
+if [ -n "$OPENURL_DRY" ]; then
+	echo "url=$url running=${running:-0} tab=${id:-none}"
+	exit
+fi
+
+if [ -n "$id" ]; then
+	curl -s -m 2 "http://127.0.0.1:$port/json/activate/$id" >/dev/null
+	focus_browser
+	notify "switched to tab"
+elif [ -n "$running" ]; then
+	setsid -f brave "$url" >/dev/null 2>&1
+	sleep 0.3
+	focus_browser
+else
+	setsid -f brave "$url" >/dev/null 2>&1
+fi

@@ -1,0 +1,28 @@
+#!/bin/sh
+# csmenu - pick a past Claude Code session in dmenu and resume it in a terminal in its directory
+# list: newest first, "age  directory  title"; the session id is kept in a hidden last column
+cd "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects" || exit 1
+now=$(date +%s)
+
+list=$(ls -t ./*/*.jsonl 2>/dev/null | head -${CSMENU_MAX:-60} | while read -r f; do
+	id=${f##*/}; id=${id%.jsonl}
+	cwd=$(grep -m1 -o '"cwd":"[^"]*"' "$f" | cut -d'"' -f4)
+	title=$(grep -h '"type":"ai-title"' "$f" | tail -1 | jq -r '.aiTitle // empty')
+	[ -n "$title" ] || title=$(grep -h '"type":"last-prompt"' "$f" | tail -1 | jq -r '.lastPrompt // empty' | tr '\n' ' ' | cut -c1-60)
+	[ -n "$cwd" ] || continue
+	age=$(( (now - $(stat -c %Y "$f")) / 60 ))
+	if [ $age -lt 60 ]; then age="${age}m"
+	elif [ $age -lt 1440 ]; then age="$((age / 60))h"
+	else age="$((age / 1440))d"; fi
+	printf '%s\t%s\t%s\t%s\n' "$age" "$(printf '%s' "$cwd" | sed "s|^$HOME|~|")" "${title:-untitled}" "$id"
+done)
+
+choice=$(printf '%s\n' "$list" | cut -f1-3 | awk -F'\t' '{ printf "%-4s %-28s %s\n", $1, $2, $3 }' | dmenu -i -l 15 -p "claude:") || exit 0
+[ -n "$choice" ] || exit 0
+
+n=$(printf '%s\n' "$list" | awk -v c="$choice" -F'\t' '{ if (sprintf("%-4s %-28s %s", $1, $2, $3) == c) { print NR; exit } }')
+[ -n "$n" ] || exit 0
+id=$(printf '%s\n' "$list" | sed -n "${n}p" | cut -f4)
+dir=$(printf '%s\n' "$list" | sed -n "${n}p" | cut -f2 | sed "s|^~|$HOME|")
+
+setsid -f ${TERMINAL:-alacritty} --working-directory "$dir" -e claude --resume "$id" >/dev/null 2>&1

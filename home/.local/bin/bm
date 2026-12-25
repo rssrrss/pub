@@ -1,0 +1,7 @@
+#!/bin/sh
+# bm - pick a bookmark in dmenu and open it with openurl (switches to the tab if already open)
+# bookmarks: ~/.config/bookmarks, one per line, "name url" (the url is the last word)
+file=${XDG_CONFIG_HOME:-$HOME/.config}/bookmarks
+
+choice=$(dmenu -i -p "bookmark:" < "$file") || exit 0
+[ -n "$choice" ] && openurl "${choice##* }"

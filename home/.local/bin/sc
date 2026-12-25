@@ -17,8 +17,11 @@ case "$choice" in
     selection) area=$(slurp) || exit 0; grim -g "$area" "$file_name";;
     *) exit 0;;
 esac
+[ -f "$file_name" ] || exit 0
+printf %s "$file_name" | clipcopy
+
 # clicking the popup opens the file
 (
-    act=$(notify-send -a screenshot -t 8000 -A default=Open "saved $file_name")
+    act=$(notify-send -a screenshot -t 8000 -A default=Open "saved $file_name (path copied)")
     [ "$act" = default ] && setsid -f xdg-open "$file_name"
 ) >/dev/null 2>&1 &
